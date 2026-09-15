@@ -1,0 +1,22 @@
+# C++ compilation products
+*.o
+raytrace
+raytracer
+build/
+cmake-build-*/
+
+# Python and Jupyter cache
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Large generated ray-tracing data
+*.h5
+*.hdf5
+*.npy
+*.npz
+*.csv
+
+# Editor / OS files
+.vscode/
+.DS_Store
