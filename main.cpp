@@ -148,7 +148,7 @@ RayResult trace_ray_impl(double b, std::vector<RayState>* path) {
 
     double u_max = u_ini;
 
-        if (path != nullptr) {
+    if (path != nullptr) {
         path->clear();
         path->push_back(state);  // initial state
     }
