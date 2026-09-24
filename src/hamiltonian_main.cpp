@@ -2,11 +2,15 @@
 #include "Schwarzschild_hamiltonian.hpp"
 #include "Schwarzschild_initial_condition.hpp"
 #include "ray_tracer.hpp"
+#include "image_plane.hpp"
+#include "background.hpp"
 
 #include <iostream>
 #include <iomanip>
 #include <cmath>
 #include <numbers>
+#include <array>
+#include <fstream>
 
 PhaseState make_equatorial_photon(
     double r_initial,
@@ -40,41 +44,108 @@ int main() {
 
     //initial values
     const double r_initial = 100.0;
+    const double dlambda = 1e-3;//0.01;
+
+
+    ObserverConfig observer{}; // setup an observer
+    observer.r_obs = r_initial;
+
+    ImagePlane image_plane{};
+    image_plane.half_extent_A = 0.08;
+    image_plane.half_extent_B = 0.08;
+    image_plane.N_height = 100;
+    image_plane.N_width = 100;
+
+    TraceConfig config{};
+    config.dlambda = dlambda;
+    std::cout << std::scientific << std::setprecision(16); //demand printing out more significant numbers of precision
+
+    std::ofstream image_output(
+        "data/Schwarzshild/checkerboard_image.csv"
+    );
+
+    if (!image_output) {
+        std::cerr << "Failed to open checkerboard output file.\n";
+        return 1;
+        }
+
+    const int theta_bands = 9;
+    const int phi_bands = 18;
+
+    for (int j=0; j < image_plane.N_height; ++j) {
+        for (int i=0; i < image_plane.N_width; ++i) {
+            const ScreenCoordinate screen = image_plane_pixel_center(i, j, image_plane);
+            const PhaseState initial_state = initialize_schwarzschild_ray(screen.A, screen.B, observer, params);
+            const TraceResult result = trace_single_ray(initial_state, config, rhs);       
+            double intensity = 0.0;
+
+            if (result.reason == TerminationReason::Captured) {
+                std::cout << "O ";
+            }
+            else if (result.reason == TerminationReason::Escaped) {
+                intensity = checker_board(result.final_state.theta, result.final_state.phi, theta_bands, phi_bands);
+                std::cout << ". ";
+            }
+            else {
+                std::cout << "? ";
+            }
+
+            image_output << intensity;
+
+            if (i+1 < image_plane.N_width){
+                image_output << ",";
+            }
+        }
+        image_output << "\n";
+        std::cout << '\n'; // j changes a row,
+    }
+
+    image_output.close();
+
+    std::cout << "Loop Iteration finished successfully." ;
+
+    return 0;
+}
+
+
+
     // const double b = 6.0;// 5.196153;
-    const double dlambda = 1e-4;//0.01;
 
     // PhaseState initial_state = make_equatorial_photon(
     //     r_initial, b, params
     // );
 
-    ObserverConfig observer{}; // setup an observer
-    observer.r_obs = r_initial;
-    const double A = 0.0;
-    const double B = 0.0;
-    const PhaseState initial_state = initialize_schwarzschild_ray(A, B, observer, params);
+
+    // const std::array<ScreenCoordinate, 5> screen_samples{
+    //     ScreenCoordinate{0.0, 0.0},
+    //     ScreenCoordinate{0.06, 0.0},
+    //     ScreenCoordinate{-0.06, 0.0},
+    //     ScreenCoordinate{0.0, 0.06},
+    //     ScreenCoordinate{0.0, -0.06},
+    // };
+    
 
 
-    const double H_initial = Schwarzschild_hamiltonian(initial_state, params);
-    const double L2_initial = Schwarzschild_L2(initial_state);
-    std::cout << std::scientific << std::setprecision(16); //demand printing out more significant numbers of precision
-    std::cout << "Initial H  = " << H_initial << '\n';
-    std::cout << "Initial L2 = " << L2_initial << '\n';
+    // for (const ScreenCoordinate& screen : screen_samples) {
+    //     const PhaseState initial_state = initialize_schwarzschild_ray(screen.A, screen.B, observer, params);
+    //     const double H_initial = Schwarzschild_hamiltonian(initial_state, params);
+    //     const double L2_initial = Schwarzschild_L2(initial_state);
+    //     std::cout << "A = " << screen.A <<"\n";
+    //     std::cout << "B = " << screen.B << "\n";
+    //     std::cout << "Initial H  = " << H_initial << '\n';
+    //     std::cout << "Initial L2 = " << L2_initial << '\n';
 
-    TraceConfig config{};
-    config.dlambda = dlambda;
+    //     const TraceResult result = trace_single_ray(initial_state, config, rhs);
+    //     std::cout << "steps = " << result.step_count << "\n";
+    //     std::cout << "r_min = " << result.r_min << "\n";
+    //     std::cout << "final r = " << result.final_state.r << "\n";
 
-    const TraceResult result = trace_single_ray(initial_state, config, rhs);
-    std::cout << "steps = " << result.step_count << "\n";
-    std::cout << "r_min = " << result.r_min << "\n";
-    std::cout << "final r = " << result.final_state.r << "\n";
+    //     const double H_final = Schwarzschild_hamiltonian(result.final_state, params);
+    //     const double L2_final = Schwarzschild_L2(result.final_state);
 
-    const double H_final = Schwarzschild_hamiltonian(result.final_state, params);
-    const double L2_final = Schwarzschild_L2(result.final_state);
-
-    std::cout << "Final H = " << H_final << "\n";
-    std::cout << "Final L2 = " << L2_final << "\n";
-    std::cout << "Delta H  = " << H_final - H_initial << '\n';
-    std::cout << "Delta L2 = " << L2_final - L2_initial << '\n';
-
-    return 0;
-}
+    //     std::cout << "Final H = " << H_final << "\n";
+    //     std::cout << "Final L2 = " << L2_final << "\n";
+    //     std::cout << "Delta H  = " << H_final - H_initial << '\n';
+    //     std::cout << "Delta L2 = " << L2_final - L2_initial << '\n';
+    //     std::cout << "----------------------------------------\n"; 
+    // }

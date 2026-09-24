@@ -61,3 +61,17 @@ struct TraceResult {
     int step_count = 0;
     TerminationReason reason;
 };
+
+//ScreenCoordinates structure denotes the photon orientation from the image plane 
+struct ScreenCoordinate {
+    double A;
+    double B;
+};
+
+struct ImagePlane {
+    int N_width = 10;
+    int N_height = 10;
+    double half_extent_A = 0.05;
+    double half_extent_B = 0.05;
+};
+
