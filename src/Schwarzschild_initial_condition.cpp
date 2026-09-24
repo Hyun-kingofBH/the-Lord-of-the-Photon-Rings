@@ -19,7 +19,9 @@ PhaseState initialize_schwarzschild_ray(
     double phi_obs = observer.phi_obs;
     double omega_obs = observer.omega_obs;
 
+    double r2_obs = r_obs * r_obs;
     double sin_theta_obs = std::sin(theta_obs);
+    double sin2_theta_obs = sin_theta_obs * sin_theta_obs;
 
     double M = params.mass;
     double f = 1 - 2.0 * M / r_obs;
@@ -37,10 +39,17 @@ PhaseState initialize_schwarzschild_ray(
     local_tangent.theta_tangent = -omega_obs * B / N;
     local_tangent.phi_tangent = omega_obs * A / N;
 
-    initial_state.p_t = (-1.0)*f_sqrt*local_tangent.t_tangent;
-    initial_state.p_r = local_tangent.r_tangent / f_sqrt;
-    initial_state.p_theta = local_tangent.theta_tangent * r_obs;
-    initial_state.p_phi = local_tangent.phi_tangent * r_obs * sin_theta_obs;
+    NullTangent Schwarzschild_tangent{}; // we will fill this 4-vector with Schwarzschild Coordinate component represenatation. (convert local_tangent) 
+    Schwarzschild_tangent.omega_obs = omega_obs;
+    Schwarzschild_tangent.t_tangent = local_tangent.t_tangent / f_sqrt;
+    Schwarzschild_tangent.r_tangent = local_tangent.r_tangent * f_sqrt;
+    Schwarzschild_tangent.theta_tangent = local_tangent.theta_tangent / r_obs;
+    Schwarzschild_tangent.phi_tangent = local_tangent.phi_tangent / r_obs / sin_theta_obs;
+
+    initial_state.p_t = (-1.0)*f*Schwarzschild_tangent.t_tangent;
+    initial_state.p_r = Schwarzschild_tangent.r_tangent / f;
+    initial_state.p_theta = Schwarzschild_tangent.theta_tangent * r2_obs;
+    initial_state.p_phi = Schwarzschild_tangent.phi_tangent * r2_obs * sin2_theta_obs;
 
     return initial_state;
 }

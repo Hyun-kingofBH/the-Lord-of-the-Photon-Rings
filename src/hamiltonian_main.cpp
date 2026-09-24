@@ -1,5 +1,6 @@
 #include "rk4.hpp"
 #include "Schwarzschild_hamiltonian.hpp"
+#include "Schwarzschild_initial_condition.hpp"
 #include "ray_tracer.hpp"
 
 #include <iostream>
@@ -39,12 +40,19 @@ int main() {
 
     //initial values
     const double r_initial = 100.0;
-    const double b = 6.0;// 5.196153;
-    const double dlambda = 0.005;//0.01;
+    // const double b = 6.0;// 5.196153;
+    const double dlambda = 1e-4;//0.01;
 
-    PhaseState initial_state = make_equatorial_photon(
-        r_initial, b, params
-    );
+    // PhaseState initial_state = make_equatorial_photon(
+    //     r_initial, b, params
+    // );
+
+    ObserverConfig observer{}; // setup an observer
+    observer.r_obs = r_initial;
+    const double A = 0.0;
+    const double B = 0.0;
+    const PhaseState initial_state = initialize_schwarzschild_ray(A, B, observer, params);
+
 
     const double H_initial = Schwarzschild_hamiltonian(initial_state, params);
     const double L2_initial = Schwarzschild_L2(initial_state);

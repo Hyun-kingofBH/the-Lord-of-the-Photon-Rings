@@ -10,7 +10,7 @@
 // The momenta are "covariant" canonical momenta. (with lower index)
 // Our ray-tracing code will use past-directed rays.
 
-const double epsilon = 1e-4;
+const double epsilon = 0.5; // photon ring in principle stops near r = 3. Thus we don't need to put epsilon a very small value
 
 struct PhaseState {
     double t;
