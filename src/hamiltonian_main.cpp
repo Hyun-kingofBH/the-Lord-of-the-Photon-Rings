@@ -53,54 +53,71 @@ int main() {
     ImagePlane image_plane{};
     image_plane.half_extent_A = 0.08;
     image_plane.half_extent_B = 0.08;
-    image_plane.N_height = 100;
-    image_plane.N_width = 100;
+    image_plane.N_height = 200;
+    image_plane.N_width = 200;
 
     TraceConfig config{};
     config.dlambda = dlambda;
+
     std::cout << std::scientific << std::setprecision(16); //demand printing out more significant numbers of precision
 
     std::ofstream image_output(
-        "data/Schwarzshild/checkerboard_image.csv"
+        "data/Schwarzshild/BH_checkerboard_image_200.csv"
+    );
+    std::ofstream bkgnd_output(
+        "data/Schwarzshild/Background_checkerboard_image_200.csv"
     );
 
     if (!image_output) {
         std::cerr << "Failed to open checkerboard output file.\n";
         return 1;
         }
+    if (!bkgnd_output) {
+        std::cerr << "Failed to open checkerboard background output file.\n";
+        return 1;
+        }
 
-    const int theta_bands = 9;
-    const int phi_bands = 18;
+    const int theta_bands = 5;
+    const int phi_bands = 8;
 
     for (int j=0; j < image_plane.N_height; ++j) {
         for (int i=0; i < image_plane.N_width; ++i) {
             const ScreenCoordinate screen = image_plane_pixel_center(i, j, image_plane);
             const PhaseState initial_state = initialize_schwarzschild_ray(screen.A, screen.B, observer, params);
-            const TraceResult result = trace_single_ray(initial_state, config, rhs);       
+            const TraceResult result = trace_single_ray(initial_state, config, rhs);    
+            const CheckerCoordinate background_checker = flat_background_checker(screen.A, screen.B, observer, config.r_escape); 
             double intensity = 0.0;
+            double intensity_back = 0.0;
+
+            intensity_back = background_checker_color(background_checker, theta_bands, phi_bands);
 
             if (result.reason == TerminationReason::Captured) {
-                std::cout << "O ";
+                //std::cout << "O ";
             }
             else if (result.reason == TerminationReason::Escaped) {
-                intensity = checker_board(result.final_state.theta, result.final_state.phi, theta_bands, phi_bands);
-                std::cout << ". ";
+                intensity = checker_board(observer, result.final_state.theta, result.final_state.phi, theta_bands, phi_bands);
+                //std::cout << ". ";
             }
             else {
-                std::cout << "? ";
+                //std::cout << "? ";
             }
 
             image_output << intensity;
+            bkgnd_output << intensity_back;
 
             if (i+1 < image_plane.N_width){
                 image_output << ",";
+                bkgnd_output << ",";
             }
         }
         image_output << "\n";
-        std::cout << '\n'; // j changes a row,
+        bkgnd_output << "\n";
+        //std::cout << '\n'; // j changes a row,
+        std::cerr << j << "th row finished.\n";
     }
 
     image_output.close();
+    bkgnd_output.close();
 
     std::cout << "Loop Iteration finished successfully." ;
 
