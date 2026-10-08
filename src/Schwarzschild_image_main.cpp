@@ -13,6 +13,7 @@
 #include <numbers>
 #include <array>
 #include <fstream>
+#include <vector>
 
 PhaseState make_equatorial_photon(
     double r_initial,
@@ -62,10 +63,20 @@ int main() {
     observer.theta_obs = pi/3.0;
 
     ImagePlane image_plane{};
-    image_plane.half_extent_A = 0.12;
-    image_plane.half_extent_B = 0.12;
-    image_plane.N_height = 40;
-    image_plane.N_width = 40;
+    image_plane.half_extent_A = 0.18;
+    image_plane.half_extent_B = 0.18;
+    image_plane.N_height = 500;
+    image_plane.N_width = 500;
+
+    const int width = image_plane.N_width;
+    const int height = image_plane.N_height;
+    const int n_pixels = width * height;
+
+    std::vector<double> intensity_gr(n_pixels, 0.0);
+    std::vector<double> intensity_nogr(n_pixels, 0.0);
+
+    std::vector<int> reason_gr(n_pixels, 0);
+    std::vector<int> reason_nogr(n_pixels, 0);
 
     TraceConfig config{};
     config.dlambda = dlambda;
@@ -76,22 +87,23 @@ int main() {
     config_nograv.r_capture = 2.0;
     
 
-    std::cout << std::scientific << std::setprecision(16); //demand printing out more significant numbers of precision
-
     std::ofstream image_output(
-        "data/Schwarzshild/BH_disc_test.csv"
+        "data/Schwarzshild/BH_disc_500mp.csv"
     );
     std::ofstream nograv_output(
-        "data/Schwarzshild/BH_nograv_test.csv"
+        "data/Schwarzshild/BH_nograv_500mp.csv"
     );
 
     std::ofstream image_reason(
-        "data/Schwarzshild/BH_reason_test.csv"
+        "data/Schwarzshild/BH_reason_500mp.csv"
     );
 
     std::ofstream nograv_reason(
-        "data/Schwarzshild/BH_nograv_reason_test.csv"
+        "data/Schwarzshild/BH_nograv_reason_500mp.csv"
     );
+
+    image_output << std::scientific << std::setprecision(16);
+    nograv_output << std::scientific << std::setprecision(16);
 
     if (!image_output) {
         std::cerr << "Failed to open checkerboard output file.\n";
@@ -111,8 +123,11 @@ int main() {
         }
 
 
+    #pragma omp parallel for schedule(dynamic, 1)
     for (int j=0; j < image_plane.N_height; ++j) {
         for (int i=0; i < image_plane.N_width; ++i) {
+            const int pixel = j * width + i; //this tells the pixel coordinate (jth row, ith column)
+
             const ScreenCoordinate screen = image_plane_pixel_center(i, j, image_plane);
             const PhaseState initial_state = initialize_schwarzschild_ray(screen.A, screen.B, observer, params);
             const PhaseState initial_state_nograv = initialize_schwarzschild_ray(
@@ -140,11 +155,11 @@ int main() {
 
 
             if (result.reason == TerminationReason::Captured) {
-                std::cout << "O ";
+                //std::cout << "O ";
             }
             else if (result.reason == TerminationReason::Escaped) {
                 intensity = intensity_back;
-                std::cout << ". ";
+                //std::cout << ". ";
             }
 
             else if (result.reason == TerminationReason::DiscHit  && result.g_factor.has_value()) {
@@ -153,12 +168,12 @@ int main() {
                 const double g = *result.g_factor;
                 const double g_fourth = g * g * g * g;
                 intensity = g_fourth * intensity_disk;
-                std::cout << " * ";
+                //std::cout << " * ";
             }
 
-            else {
-                std::cout << "? ";
-            }
+            // else {
+            //     //std::cout << "? ";
+            // }
 
 
             if (result_nograv.reason == TerminationReason::DiscHit) {
@@ -188,29 +203,44 @@ int main() {
                 //std::cout << " * ";
             }
 
-            else {
-                //std::cout << "? ";
-            }
+            // else {
+            //     //std::cout << "? ";
+            // }
 
-            image_output << intensity;
-            nograv_output << intensity_nograv;
-            image_reason << reason_code;
-            nograv_reason << reason_nograv_code;
+            intensity_gr[pixel] = intensity;
+            intensity_nogr[pixel] = intensity_nograv;
 
-            if (i+1 < image_plane.N_width){
+            reason_gr[pixel] = reason_code;
+            reason_nogr[pixel] = reason_nograv_code;
+
+        }
+        // std::cout << '\n'; // j changes a row,
+        std::cerr << j << "th row finished.\n";
+    }
+
+    for (int j = 0; j < height; ++j) {
+        for (int i = 0; i < width; ++i) {
+            const int pixel = j * width + i;
+
+            image_output << intensity_gr[pixel];
+            nograv_output << intensity_nogr[pixel];
+
+            image_reason << reason_gr[pixel];
+            nograv_reason << reason_nogr[pixel];
+
+            if (i + 1 < width) {
                 image_output << ",";
                 nograv_output << ",";
                 image_reason << ",";
                 nograv_reason << ",";
+
             }
         }
+
         image_output << "\n";
         nograv_output << "\n";
         image_reason << "\n";
         nograv_reason << "\n";
-
-        std::cout << '\n'; // j changes a row,
-        //std::cerr << j << "th row finished.\n";
     }
 
     image_output.close();
