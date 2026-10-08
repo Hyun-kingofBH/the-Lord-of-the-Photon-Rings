@@ -6,8 +6,8 @@ double checker_board(
     const ObserverConfig& observer,
     double theta,
     double phi,
-    int theta_bands = 9,
-    int phi_bands = 18
+    int theta_bands = 5,
+    int phi_bands = 8
 );
 
 struct CheckerCoordinate {

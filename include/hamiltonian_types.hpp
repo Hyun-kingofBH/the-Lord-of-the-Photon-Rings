@@ -1,16 +1,24 @@
 #pragma once
 
 #include <numbers>
+#include <optional>
 
 // Hamiltonian phase-space state for a null ray.
 //
 // Coordinates: x^mu = (t, r, theta, phi)
 // Momenta:     p_mu = (p_t, p_r, p_theta, p_phi)
 //
-// The momenta are "covariant" canonical momenta. (with lower index)
+// The momenta are "covariant" canonical momenta. (with lower index)!!!!!!
 // Our ray-tracing code will use past-directed rays.
 
 const double epsilon = 0.5; // photon ring in principle stops near r = 3. Thus we don't need to put epsilon a very small value
+
+struct FourVelocity {
+    double ut;
+    double ur;
+    double utheta;
+    double uphi;
+};
 
 struct PhaseState {
     double t;
@@ -18,6 +26,7 @@ struct PhaseState {
     double theta;
     double phi;
 
+    // !!!!! covariant momentum !!!!!
     double p_t;
     double p_r;
     double p_theta;
@@ -25,10 +34,11 @@ struct PhaseState {
 };
 
 enum class TerminationReason {
-    Escaped, // 0 
-    Captured, // 1
-    ReachedPhiLimit, // 2
-    MaxSteps // 3
+    Escaped = 0, // 0 
+    Captured = 1, // 1
+    ReachedPhiLimit = 2, // 2
+    DiscHit = 3, // 3
+    MaxSteps = 4 // 4
 };
 
 struct TraceConfig {
@@ -36,6 +46,8 @@ struct TraceConfig {
     double r_capture = 2.0+epsilon;
     double r_escape = 1000.0;
     double phi_limit = 20.0 * std::numbers::pi;
+    double r_ISCO = 6.0; // 3*R_Sch
+    double r_outer = 15.0; //outer disk radius 
     int max_steps = 10000000;
 };
 
@@ -58,6 +70,8 @@ struct NullTangent {
 struct TraceResult {
     PhaseState final_state;
     double r_min; 
+    std::optional<double> r_hit = std::nullopt; //None if DiscHit condition isn't satisfied
+    std::optional<double> g_factor = std::nullopt;
     int step_count = 0;
     TerminationReason reason;
 };

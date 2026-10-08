@@ -1,5 +1,7 @@
 #include "rk4.hpp"
 #include "Schwarzschild_hamiltonian.hpp"
+#include "Schwarzschild_params.hpp"
+#include "Schwarzschild_disc.hpp"
 #include "Schwarzschild_initial_condition.hpp"
 #include "ray_tracer.hpp"
 #include "image_plane.hpp"

@@ -1,12 +1,7 @@
 #pragma once
 
 #include "hamiltonian_types.hpp"
-
-// Geometrized unit: G=c=1
-// Normalized mass: M=1
-struct SchwarzschildParams {
-    double mass = 1.0;
-};
+#include "Schwarzschild_params.hpp"
 
 // (1-2GM/c^2/r) term form simpler metric expression
 // find Schwarzchild_f in .cpp
