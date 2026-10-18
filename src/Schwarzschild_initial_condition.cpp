@@ -32,7 +32,7 @@ PhaseState initialize_schwarzschild_ray(
     initial_state.theta = theta_obs;
     initial_state.phi = phi_obs;
 
-    NullTangent local_tangent{}; // lower is the tangent vector expressed based on the local tetrad - not coordinate basis yet! 
+    NullTangent local_tangent{}; // variables belows are the tangent vector expressed based on the local tetrad - not coordinate basis yet! 
     local_tangent.omega_obs = omega_obs;
     local_tangent.t_tangent = -omega_obs;
     local_tangent.r_tangent = -omega_obs / N ;

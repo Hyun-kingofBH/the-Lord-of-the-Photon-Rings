@@ -60,7 +60,7 @@ int main() {
 
     ObserverConfig observer{}; // setup an observer
     observer.r_obs = r_initial;
-    observer.theta_obs = pi/3.0;
+    observer.theta_obs = 0.0 * pi; // pi/2.0 - 50.0*pi/180.0;
 
     ImagePlane image_plane{};
     image_plane.half_extent_A = 0.18;
@@ -88,18 +88,18 @@ int main() {
     
 
     std::ofstream image_output(
-        "data/Schwarzshild/BH_disc_500mp.csv"
+        "data/Schwarzshild/BH_disc_500mp_i0.csv"
     );
     std::ofstream nograv_output(
-        "data/Schwarzshild/BH_nograv_500mp.csv"
+        "data/Schwarzshild/BH_nograv_500mp_i0.csv"
     );
 
     std::ofstream image_reason(
-        "data/Schwarzshild/BH_reason_500mp.csv"
+        "data/Schwarzshild/BH_reason_500mp_i0.csv"
     );
 
     std::ofstream nograv_reason(
-        "data/Schwarzshild/BH_nograv_reason_500mp.csv"
+        "data/Schwarzshild/BH_nograv_reason_500mp_i0.csv"
     );
 
     image_output << std::scientific << std::setprecision(16);

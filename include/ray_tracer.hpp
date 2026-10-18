@@ -37,7 +37,7 @@ bisection tolerance is not reached.
             PhaseState next = RK4(state, config.dlambda, rhs);
             step += 1;
             
-            if ((state.theta - 0.5*pi) * (next.theta - 0.5*pi) < 0.0) {
+            if (config.enable_disc && (state.theta - 0.5*pi) * (next.theta - 0.5*pi) < 0.0) {
                 const PhaseState state0 = state; //this will be fixed to prevent RK4 error accumulation 
                 PhaseState state_low = state0; 
                 PhaseState state_hit = state_low;

@@ -44,11 +44,12 @@ enum class TerminationReason {
 struct TraceConfig {
     double dlambda = 0.01;
     double r_capture = 2.0+epsilon;
-    double r_escape = 1000.0;
+    double r_escape = 300.0;
     double phi_limit = 20.0 * std::numbers::pi;
     double r_ISCO = 6.0; // 3*R_Sch
     double r_outer = 15.0; //outer disk radius 
     int max_steps = 10000000;
+    bool enable_disc = true;
 };
 
 struct ObserverConfig {
