@@ -13,7 +13,7 @@
 #include <iomanip>
 
 int main() {
-    const KerrParams params{1.0, -0.7};
+    const KerrParams params{1.0, 0.7};
 
     ObserverConfig observer{};
     observer.r_obs = 100.0 * params.mass;
@@ -21,8 +21,8 @@ int main() {
     observer.omega_obs = 1.0;
 
     ImagePlane image_plane{};
-    image_plane.N_width = 100;
-    image_plane.N_height = 100;
+    image_plane.N_width = 200;
+    image_plane.N_height = 200;
     image_plane.half_extent_A = 0.10;
     image_plane.half_extent_B = 0.10;
 
@@ -52,11 +52,11 @@ int main() {
     std::vector<int> reason(n_pixels, 0);
 
     std::ofstream image_output(
-        "data/Kerr/BH_40_retro.csv"
+        "data/Kerr/BH_200_a7.csv"
     );
 
     std::ofstream image_reason(
-        "data/Kerr/BH_reason_40_retro.csv"
+        "data/Kerr/BH_reason_200_a7.csv"
     );
 
     if (!image_output || !image_reason) {
