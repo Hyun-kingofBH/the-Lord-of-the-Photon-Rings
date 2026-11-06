@@ -16,8 +16,9 @@
 #include <limits>
 
 int main() {
+    const double spin = -1.0;
     const double pi = std::numbers::pi;
-    const KerrParams params{1.0, 0.7};
+    const KerrParams params{1.0, spin};
     const KerrParams params_nograv{0.0, 0.0}; //make a M=0, a=0 params for background without gravity
     
     const auto rhs = [&params](const PhaseState& state) {
@@ -35,7 +36,7 @@ int main() {
 
     ObserverConfig observer{}; // setup an observer
     observer.r_obs = r_initial;
-    observer.theta_obs = 0.5 * pi; // pi/2.0 - 50.0*pi/180.0;
+    observer.theta_obs = pi/2.0;// - 45.0*pi/180.0;
 
     ImagePlane image_plane{};
     image_plane.half_extent_A = 0.10;
@@ -72,18 +73,18 @@ int main() {
     
 
     std::ofstream image_output(
-        "data/Kerr/checker/BH_checker_250mp_a7_i90.csv"
+        "data/Kerr/checker/BH_checker_250mp_a-10_i90.csv"
     );
     std::ofstream nograv_output(
-        "data/Kerr/checker/NG_checker_250mp_a7_i90.csv"
+        "data/Kerr/checker/NG_checker_250mp_a-10_i90.csv"
     );
 
     std::ofstream image_reason(
-        "data/Kerr/checker/BH_checker_reason_250mp_a7_i90.csv"
+        "data/Kerr/checker/BH_checker_reason_250mp_a-10_i90.csv"
     );
 
     std::ofstream nograv_reason(
-        "data/Kerr/checker/NG_checker_reason_250mp_a7_i90.csv"
+        "data/Kerr/checker/NG_checker_reason_250mp_a-10_i90.csv"
     );
 
     image_output << std::scientific << std::setprecision(16);
