@@ -21,8 +21,8 @@
 #include <sstream>
 
 int main() {
+    const double spin = 1.0;
     const double rot_sign = 1.0;
-    const double spin = -1.0;
     const double pi = std::numbers::pi;
     const KerrParams params{1.0, spin};
     const KerrParams params_nograv{0.0, 0.0}; //make a M=0, a=0 params for background without gravity
@@ -42,13 +42,13 @@ int main() {
 
     ObserverConfig observer{}; // setup an observer
     observer.r_obs = r_initial;
-    observer.theta_obs = pi / 3.0;// - 45.0*pi/180.0;
+    observer.theta_obs = pi / 2.0 - 20.0* pi/ 180.0;// 
 
     ImagePlane image_plane{};
-    image_plane.half_extent_A = 0.10;
-    image_plane.half_extent_B = 0.10;
-    image_plane.N_height = 50;
-    image_plane.N_width = 50;
+    image_plane.half_extent_A = 0.18;
+    image_plane.half_extent_B = 0.18;
+    image_plane.N_height = 250;
+    image_plane.N_width = 250;
 
     const int width = image_plane.N_width;
     const int height = image_plane.N_height;
@@ -72,23 +72,26 @@ int main() {
         params.mass
         + std::sqrt(params.mass*params.mass - params.a*params.a);
 
-    config.r_capture = r_plus + 0.05 * params.mass;
+    config.r_capture = r_plus*1.005;
 
     //To generate plain BH and disc image if there was no gravity
     TraceConfig config_nograv{};
     config_nograv.dlambda = dlambda;
-    config_nograv.r_capture = 2.0;
+    config_nograv.r_capture = r_plus;
     config_nograv.enable_disc = true;
     config_nograv.r_ISCO = config.r_ISCO;
     config_nograv.r_outer = config.r_outer;
 
-    const int inclination_deg =
-        static_cast<int>(observer.theta_obs * 180.0 / pi);
+
+    //round
+    const int spin_label = static_cast<int>(std::lround(spin * 10.0));
+
+    const int inclination_deg = static_cast<int>(std::lround(observer.theta_obs * 180.0 / pi));
     
     std::ostringstream tag;
     tag << std::setfill('0')
         << std::setw(3) << width
-        << "mp_a_" << std::fixed << std::setprecision(1) << spin
+        << "mp_a_"<< spin_label
         << "_i" << std::setw(2) << inclination_deg;
 
     const std::string suffix = tag.str() + ".csv";
@@ -98,9 +101,9 @@ int main() {
     const std::string nograv_filename =
         "data/Kerr/test/NG_test_" + suffix;
     const std::string image_reason_filename =
-        "data/Kerr/checker/BH_test_reason_" + suffix;
+        "data/Kerr/test/BH_test_reason_" + suffix;
     const std::string nograv_reason_filename =
-        "data/Kerr/checker/NG_test_reason_" + suffix;
+        "data/Kerr/test/NG_test_reason_" + suffix;
 
     std::ofstream image_output(image_filename);
     std::ofstream nograv_output(nograv_filename);
@@ -111,19 +114,19 @@ int main() {
     nograv_output << std::scientific << std::setprecision(16);
 
     if (!image_output) {
-        std::cerr << "Failed to open checkerboard output file.\n";
+        std::cerr << "Failed to open output file.\n";
         return 1;
         }
     if (!nograv_output) {
-        std::cerr << "Failed to open checkerboard background output file.\n";
+        std::cerr << "Failed to open background output file.\n";
         return 1;
         }
     if (!image_reason_output) {
-        std::cerr << "Failed to open checkerboard output file.\n";
+        std::cerr << "Failed to open output file.\n";
         return 1;
         }
     if (!nograv_reason_output) {
-        std::cerr << "Failed to open checkerboard background output file.\n";
+        std::cerr << "Failed to open background output file.\n";
         return 1;
         }
 

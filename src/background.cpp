@@ -126,7 +126,7 @@ CheckerCoordinate flat_background_checker(
     return CheckerCoordinate{theta_checker, phi_checker};
 }
 
-double background_checker_color(
+CheckerResult background_checker_color(
     CheckerCoordinate coordinate,
     int theta_bands,
     int phi_bands
@@ -147,6 +147,11 @@ double background_checker_color(
 
     const double theta_fraction = theta_checker / pi;
     const double phi_fraction = phi_wrapped / two_pi;
+    
+    const double u_phi = phi_fraction * phi_bands;
+    const double delta_phi = u_phi - std::round(u_phi);
+
+
     //Determine the indices for checker allocation
     int theta_index = static_cast<int>(std::floor(theta_fraction * theta_bands));
     const int phi_index = static_cast<int>(std::floor(phi_fraction * phi_bands));
@@ -159,10 +164,22 @@ double background_checker_color(
     const int checker =  (theta_index + phi_index) % 2;
 
     if (checker == 0) {
-        return 1.0; //bright tile for an even parity checker
+        return CheckerResult{
+            1.0,
+            u_phi,
+            delta_phi,
+            phi_index,
+            theta_index
+        }; //bright tile for an even parity checker
     }
 
     else {
-        return 0.2; // dark tile for an odd parity checker
+        return CheckerResult{
+            0.2,
+            u_phi,
+            delta_phi,
+            phi_index,
+            theta_index
+        }; // dark tile for an odd parity checker
     }    
 }
