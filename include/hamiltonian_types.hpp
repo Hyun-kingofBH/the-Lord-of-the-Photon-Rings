@@ -2,6 +2,7 @@
 
 #include <numbers>
 #include <optional>
+#include <vector>
 
 // Hamiltonian phase-space state for a null ray.
 //
@@ -46,10 +47,10 @@ struct TraceConfig {
     double r_capture = 2.0+epsilon;
     double r_escape = 300.0;
     double phi_limit = 20.0 * std::numbers::pi;
-    double r_ISCO = 6.0; // 3*R_Sch
+    double r_ISCO = 6.0; // 3*R_Sch for Schwarzschild
     double r_outer = 15.0; //outer disk radius 
     int max_steps = 10000000;
-    bool enable_disc = true;
+    bool enable_disc = false;
 };
 
 struct ObserverConfig {
@@ -75,6 +76,7 @@ struct TraceResult {
     std::optional<double> g_factor = std::nullopt;
     int step_count = 0;
     TerminationReason reason;
+    std::vector<PhaseState> history;
 };
 
 //ScreenCoordinates structure denotes the photon orientation from the image plane 

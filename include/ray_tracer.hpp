@@ -2,14 +2,16 @@
 
 #include "hamiltonian_types.hpp"
 #include "rk4.hpp"
-
+#include <numbers>
 #include <cmath>
+#include <vector>
 
 template <typename RHSFunction> //this template enables use to reuse this trace_single_ray for every RHS(ODEs).
 TraceResult trace_single_ray(
     const PhaseState& initial_state, 
     const TraceConfig& config,
-    RHSFunction rhs
+    RHSFunction rhs,
+    bool save_history = false
 ) {
     const double pi = std::numbers::pi;
     //for disc crossing condition recording
@@ -23,6 +25,9 @@ TraceResult trace_single_ray(
     double r_min = initial_state.r;
     double phi_start = initial_state.phi;
 
+    if (save_history) { // save history from the initial state
+        result.history.push_back(state);
+    }
 /*
 [NOTE]
 For escape/capture/phi-limit, final_state is the first full-step
@@ -100,7 +105,11 @@ bisection tolerance is not reached.
                 // }
             }         
 
-            state = next;  
+            state = next;
+            
+            if (save_history) { // save history from the initial state
+                result.history.push_back(state);
+            }
             
             if (next.r < r_min) {
                 r_min = next.r;
@@ -130,9 +139,3 @@ bisection tolerance is not reached.
 }
 
 
-/*
-    while (state.phi <= phi_end 
-        && result.step_count <= step_limit
-        && state.u >= u_ini 
-        && state.u <= u_horizon) 
-*/

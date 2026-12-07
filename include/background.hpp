@@ -22,7 +22,15 @@ CheckerCoordinate flat_background_checker(
     double r_background
 );
 
-double background_checker_color(
+struct CheckerResult {
+    double intensity;
+    double u_phi;
+    double delta_phi;
+    int phi_index;
+    int theta_index;
+};
+
+CheckerResult background_checker_color(
     CheckerCoordinate coordinate,
     int theta_bands,
     int phi_bands
