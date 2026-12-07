@@ -16,7 +16,7 @@
 #include <limits>
 
 int main() {
-    const double spin = -1.0;
+    const double spin = 0.9;
     const double pi = std::numbers::pi;
     const KerrParams params{1.0, spin};
     const KerrParams params_nograv{0.0, 0.0}; //make a M=0, a=0 params for background without gravity
@@ -41,8 +41,8 @@ int main() {
     ImagePlane image_plane{};
     image_plane.half_extent_A = 0.10;
     image_plane.half_extent_B = 0.10;
-    image_plane.N_height = 250;
-    image_plane.N_width = 250;
+    image_plane.N_height = 200;
+    image_plane.N_width = 200;
 
     const int width = image_plane.N_width;
     const int height = image_plane.N_height;
@@ -63,28 +63,40 @@ int main() {
         params.mass
         + std::sqrt(params.mass*params.mass - params.a*params.a);
 
-    config.r_capture = r_plus + 0.05 * params.mass;
+    config.r_capture = 1.55;
+    /* capture radius reference (minimum critical radius for each example spin parameter)
+    spin: 0.1 - r_prograde 2.882193728
+    spin: 0.2 - r_prograde 2.759193090
+    spin: 0.3 - r_prograde 2.630025978
+    spin: 0.4 - r_prograde 2.493362574	
+    spin: 0.5 - r_prograde 2.347296355
+    spin: 0.6 - r_prograde 2.188914020
+    spin: 0.7 - r_prograde 2.013334124
+    spin: 0.8 - r_prograde 1.811085980
+    spin: 0.9 - r_prograde 1.557854627 
+    */
+
 
     //To generate plain BH and disc image if there was no gravity
     TraceConfig config_nograv{};
     config_nograv.dlambda = dlambda;
-    config_nograv.r_capture = 2.0;
+    config_nograv.r_capture = r_plus;
     config_nograv.enable_disc = false;
     
 
     std::ofstream image_output(
-        "data/Kerr/checker/BH_checker_250mp_a-10_i90.csv"
+        "data/Kerr/checker/equatorial_200/BH_checker_200mp_a09.csv"
     );
     std::ofstream nograv_output(
-        "data/Kerr/checker/NG_checker_250mp_a-10_i90.csv"
+        "data/Kerr/checker/equatorial_200/NG_checker_200mp_a09.csv"
     );
 
     std::ofstream image_reason(
-        "data/Kerr/checker/BH_checker_reason_250mp_a-10_i90.csv"
+        "data/Kerr/checker/equatorial_200/BH_checker_reason_200mp_a09.csv"
     );
 
     std::ofstream nograv_reason(
-        "data/Kerr/checker/NG_checker_reason_250mp_a-10_i90.csv"
+        "data/Kerr/checker/equatorial_200/NG_checker_reason_200mp_a09.csv"
     );
 
     image_output << std::scientific << std::setprecision(16);
@@ -108,7 +120,7 @@ int main() {
         }
 
     const int theta_bands = 5;
-    const int phi_bands = 8;
+    const int phi_bands = 10;
 
 
     #pragma omp parallel for schedule(dynamic, 1)
@@ -142,7 +154,8 @@ int main() {
             }
             
             else if (result_nograv.reason == TerminationReason::Escaped) {
-                intensity_back = background_checker_color(background_checker, theta_bands, phi_bands);
+                const CheckerResult checker_result = background_checker_color(background_checker, theta_bands, phi_bands);
+                intensity_back = checker_result.intensity;
                 //std::cout << ". ";
             }
 

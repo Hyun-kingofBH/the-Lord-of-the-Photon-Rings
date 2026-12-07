@@ -74,9 +74,9 @@ int main() {
     }
 
     trajectory_csv << std::scientific << std::setprecision(17);
-    trajectory_csv << "ray,b,dlambda,sample_index,step,lambda,r,theta,phi, dH, dL_frac\n";
+    trajectory_csv << "ray,b,dlambda,sample_index,step,lambda,t,r,theta,phi,dH,dL_frac\n";
     trajectory_summary_csv << std::scientific << std::setprecision(17);
-    trajectory_summary_csv << "ray,b,dlambda,reason,steps,lambda_final,r_min,r_final,theta_final,phi_final,H_final,L_final,dH_max,dL_frac_max,runtime_ms\n";
+    trajectory_summary_csv << "ray,b,dlambda,reason,steps,lambda_final,r_min,t_final,r_final,theta_final,phi_final,H_final,L_final,dH_max,dL_frac_max,runtime_ms\n";
 
 
     ObserverConfig observer{}; // setup an observer
@@ -129,6 +129,7 @@ int main() {
                                 << k/sample_stride << ','
                                 << k << ','
                                 << lambda << ','
+                                << sample.t << ','
                                 << sample.r << ','
                                 << sample.theta << ','
                                 << sample.phi << ','
@@ -150,6 +151,7 @@ int main() {
                         << result.step_count << ','
                         << lambda_final << ','
                         << result.r_min << ','
+                        << result.final_state.t << ','
                         << result.final_state.r << ','
                         << result.final_state.theta << ','
                         << result.final_state.phi << ','
