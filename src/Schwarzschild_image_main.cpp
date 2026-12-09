@@ -14,6 +14,7 @@
 #include <array>
 #include <fstream>
 #include <vector>
+#include <chrono>
 
 PhaseState make_equatorial_photon(
     double r_initial,
@@ -39,11 +40,17 @@ PhaseState make_equatorial_photon(
     return PhaseState{0, r_initial, theta, 0.0, p_t, p_r, p_theta, p_phi};
 }
 
-int main() {
+int main(int argc, char* argv[]) {
+    if (argc != 2) {
+        std::cerr << "Usage: executable <i_deg>\n";
+        return 1;
+    }
+    const int i_deg = std::stoi(argv[1]);
+
     const double pi = std::numbers::pi;
     const SchwarzschildParams params{}; //make a default params initializer
     SchwarzschildParams params_nograv{};
-    params_nograv.mass =0.0;
+    params_nograv.mass = 0.0;
 
     const auto rhs = [&params](const PhaseState& state) {
         return Schwarzschild_RHS(state, params);
@@ -60,13 +67,13 @@ int main() {
 
     ObserverConfig observer{}; // setup an observer
     observer.r_obs = r_initial;
-    observer.theta_obs = 0.0 * pi; // pi/2.0 - 50.0*pi/180.0;
+    observer.theta_obs = i_deg * pi / 180.0;
 
     ImagePlane image_plane{};
     image_plane.half_extent_A = 0.18;
     image_plane.half_extent_B = 0.18;
-    image_plane.N_height = 500;
-    image_plane.N_width = 500;
+    image_plane.N_height = 200;
+    image_plane.N_width = 200;
 
     const int width = image_plane.N_width;
     const int height = image_plane.N_height;
@@ -80,49 +87,62 @@ int main() {
 
     TraceConfig config{};
     config.dlambda = dlambda;
+    config.enable_disc = true;
+    config.r_capture = 2.99;
+    config.r_ISCO = 6.0;
+    config.r_outer = 15;
 
     //To generate plain BH and disc image if there was no gravity
     TraceConfig config_nograv{};
     config_nograv.dlambda = dlambda;
     config_nograv.r_capture = 2.0;
+    config_nograv.enable_disc = true;
+    config_nograv.r_ISCO = 6.0;
     
+    const int inclination_deg = static_cast<int>(std::lround(observer.theta_obs * 180.0 / pi));
 
-    std::ofstream image_output(
-        "data/Schwarzshild/BH_disc_500mp_i0.csv"
-    );
-    std::ofstream nograv_output(
-        "data/Schwarzshild/BH_nograv_500mp_i0.csv"
-    );
+    std::ostringstream tag;
+    tag << std::setfill('0')
+        << std::setw(3) << width
+        << "_i" << std::setw(2) << inclination_deg;
 
-    std::ofstream image_reason(
-        "data/Schwarzshild/BH_reason_500mp_i0.csv"
-    );
+    const std::string suffix = tag.str() + ".csv";
 
-    std::ofstream nograv_reason(
-        "data/Schwarzshild/BH_nograv_reason_500mp_i0.csv"
-    );
+    const std::string image_filename =
+        "data/Schwarzshild/Final_disk/BH_" + suffix;
+    const std::string nograv_filename =
+        "data/Schwarzshild/Final_disk/NG_" + suffix;
+    const std::string image_reason_filename =
+        "data/Schwarzshild/Final_disk/BH_reason_" + suffix;
+    const std::string nograv_reason_filename =
+        "data/Schwarzshild/Final_disk/NG_reason_" + suffix;
+
+    std::ofstream image_output(image_filename);
+    std::ofstream nograv_output(nograv_filename);
+    std::ofstream image_reason_output(image_reason_filename);
+    std::ofstream nograv_reason_output(nograv_reason_filename);
 
     image_output << std::scientific << std::setprecision(16);
     nograv_output << std::scientific << std::setprecision(16);
 
-    if (!image_output) {
-        std::cerr << "Failed to open checkerboard output file.\n";
+        if (!image_output) {
+        std::cerr << "Failed to open output file.\n";
         return 1;
         }
     if (!nograv_output) {
-        std::cerr << "Failed to open checkerboard background output file.\n";
+        std::cerr << "Failed to open background output file.\n";
         return 1;
         }
-    if (!image_reason) {
-        std::cerr << "Failed to open checkerboard output file.\n";
+    if (!image_reason_output) {
+        std::cerr << "Failed to open output file.\n";
         return 1;
         }
-    if (!nograv_reason) {
-        std::cerr << "Failed to open checkerboard background output file.\n";
+    if (!nograv_reason_output) {
+        std::cerr << "Failed to open background output file.\n";
         return 1;
         }
 
-
+    const auto trace_start = std::chrono::steady_clock::now();
     #pragma omp parallel for schedule(dynamic, 1)
     for (int j=0; j < image_plane.N_height; ++j) {
         for (int i=0; i < image_plane.N_width; ++i) {
@@ -214,8 +234,12 @@ int main() {
             reason_nogr[pixel] = reason_nograv_code;
 
         }
-        // std::cout << '\n'; // j changes a row,
-        std::cerr << j << "th row finished.\n";
+        if (j % 10 == 0) {
+            #pragma omp critical
+            {
+                std::cerr << "Finished row j=" << j << '\n';
+            }
+        }
     }
 
     for (int j = 0; j < height; ++j) {
@@ -225,30 +249,33 @@ int main() {
             image_output << intensity_gr[pixel];
             nograv_output << intensity_nogr[pixel];
 
-            image_reason << reason_gr[pixel];
-            nograv_reason << reason_nogr[pixel];
+            image_reason_output << reason_gr[pixel];
+            nograv_reason_output << reason_nogr[pixel];
 
             if (i + 1 < width) {
                 image_output << ",";
                 nograv_output << ",";
-                image_reason << ",";
-                nograv_reason << ",";
+                image_reason_output << ",";
+                nograv_reason_output << ",";
 
             }
         }
 
         image_output << "\n";
         nograv_output << "\n";
-        image_reason << "\n";
-        nograv_reason << "\n";
+        image_reason_output << "\n";
+        nograv_reason_output << "\n";
     }
 
     image_output.close();
     nograv_output.close();
-    image_reason.close();
-    nograv_reason.close();
+    image_reason_output.close();
+    nograv_reason_output.close();
 
-    std::cout << "Loop Iteration finished successfully." ;
+    std::cout << "Loop Iteration finished successfully.";
+    const auto trace_end = std::chrono::steady_clock::now();
+    const double elapsed_seconds = std::chrono::duration<double>(trace_end - trace_start).count();
+    std::cerr << "Code Runtime: " << elapsed_seconds << " s\n";
 
     return 0;
 }

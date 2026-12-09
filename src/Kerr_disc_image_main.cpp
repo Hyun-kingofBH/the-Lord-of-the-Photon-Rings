@@ -19,9 +19,16 @@
 #include <limits>
 #include <string>
 #include <sstream>
+#include <chrono>
 
-int main() {
-    const double spin = 1.0;
+int main(int argc, char* argv[]) {
+    if (argc != 2) {
+        std::cerr << "Usage: executable <i_deg>\n";
+        return 1;
+    }
+    const int i_deg = std::stoi(argv[1]);
+
+    const double spin = 0.7;
     const double rot_sign = 1.0;
     const double pi = std::numbers::pi;
     const KerrParams params{1.0, spin};
@@ -42,13 +49,13 @@ int main() {
 
     ObserverConfig observer{}; // setup an observer
     observer.r_obs = r_initial;
-    observer.theta_obs = pi / 2.0 - 20.0* pi/ 180.0;// 
+    observer.theta_obs = i_deg * pi / 180.0;
 
     ImagePlane image_plane{};
     image_plane.half_extent_A = 0.18;
     image_plane.half_extent_B = 0.18;
-    image_plane.N_height = 250;
-    image_plane.N_width = 250;
+    image_plane.N_height = 200;
+    image_plane.N_width = 200;
 
     const int width = image_plane.N_width;
     const int height = image_plane.N_height;
@@ -72,7 +79,21 @@ int main() {
         params.mass
         + std::sqrt(params.mass*params.mass - params.a*params.a);
 
-    config.r_capture = r_plus*1.005;
+    double r_capture = r_plus * 1.05; //invalid for a = 1.0 thus we suggest varying "a" noly from -0.9 to 0.9.
+
+    if (spin <= 0.9 && spin > 0.7) { 
+        r_capture = 1.55;
+    }
+    
+    else if (spin <= 0.7 && spin > 0.5) {
+        r_capture = 2.00;
+    }
+
+    else if (spin <= 0.5 && spin > 0.0) {
+        r_capture = 2.34;
+    }
+
+    config.r_capture = r_capture;
 
     //To generate plain BH and disc image if there was no gravity
     TraceConfig config_nograv{};
@@ -82,7 +103,6 @@ int main() {
     config_nograv.r_ISCO = config.r_ISCO;
     config_nograv.r_outer = config.r_outer;
 
-
     //round
     const int spin_label = static_cast<int>(std::lround(spin * 10.0));
 
@@ -91,19 +111,19 @@ int main() {
     std::ostringstream tag;
     tag << std::setfill('0')
         << std::setw(3) << width
-        << "mp_a_"<< spin_label
+        << "_a_"<< spin_label
         << "_i" << std::setw(2) << inclination_deg;
 
     const std::string suffix = tag.str() + ".csv";
 
     const std::string image_filename =
-        "data/Kerr/test/BH_test_" + suffix;
+        "data/Kerr/Final_disk/BH_" + suffix;
     const std::string nograv_filename =
-        "data/Kerr/test/NG_test_" + suffix;
+        "data/Kerr/Final_disk/NG_" + suffix;
     const std::string image_reason_filename =
-        "data/Kerr/test/BH_test_reason_" + suffix;
+        "data/Kerr/Final_disk/BH_reason_" + suffix;
     const std::string nograv_reason_filename =
-        "data/Kerr/test/NG_test_reason_" + suffix;
+        "data/Kerr/Final_disk/NG_reason_" + suffix;
 
     std::ofstream image_output(image_filename);
     std::ofstream nograv_output(nograv_filename);
@@ -130,6 +150,7 @@ int main() {
         return 1;
         }
 
+    const auto trace_start = std::chrono::steady_clock::now();
     #pragma omp parallel for schedule(dynamic, 1)
     for (int j=0; j < image_plane.N_height; ++j) {
         for (int i=0; i < image_plane.N_width; ++i) {
@@ -187,8 +208,6 @@ int main() {
             }
 
 
-
-
             if (result.reason == TerminationReason::DiscHit) {
                 result.g_factor = Kerr_g_factor(
                     initial_state, result.final_state, params, rot_sign
@@ -225,8 +244,13 @@ int main() {
             reason_nogr[pixel] = reason_nograv_code;
 
         }
-        // std::cout << '\n'; // j changes a row,
-        std::cerr << j << "th row finished.\n";
+        // Checking brief progress
+        if (j % 10 == 0) {
+            #pragma omp critical
+            {
+                std::cerr << "Finished row j=" << j << '\n';
+            }
+        }
     }
 
     for (int j = 0; j < height; ++j) {
@@ -260,6 +284,9 @@ int main() {
     nograv_reason_output.close();
 
     std::cout << "Loop Iteration finished successfully." ;
+    const auto trace_end = std::chrono::steady_clock::now();
+    const double elapsed_seconds = std::chrono::duration<double>(trace_end - trace_start).count();
+    std::cerr << "Code Runtime: " << elapsed_seconds << " s\n";
 
     return 0;
 }

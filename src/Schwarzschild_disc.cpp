@@ -37,11 +37,12 @@ FourVelocity circular_disc_u(
 double Schwarzschild_g_factor(
     const PhaseState& observer_state,
     const PhaseState& disc_hit_state,
-    const SchwarzschildParams& params
+    const SchwarzschildParams& params,
+    double rot_sign
 ) {
     const FourVelocity u_obs = static_observer_u(observer_state.r, params);
     const double r_hit = disc_hit_state.r; // in disc_hit_state is the input from disc_hit_state from ray_traer.hpp
-    const FourVelocity u_disc = circular_disc_u(r_hit, params); // if retro orbit is to be analyzed, put -1.0 at last.
+    const FourVelocity u_disc = circular_disc_u(r_hit, params, rot_sign); // if retro orbit is to be analyzed, put -1.0 at last.
     
     // hbar omega = p_mu,past u^mu
     const double omega_obs = measured_freq(observer_state, u_obs);
